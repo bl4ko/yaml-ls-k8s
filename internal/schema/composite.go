@@ -12,7 +12,6 @@ import (
 	"strings"
 )
 
-// CompositeBuilder creates anyOf composite schemas for multi-document YAML files.
 type CompositeBuilder struct {
 	dir    string
 	logger *log.Logger
@@ -22,30 +21,23 @@ func NewCompositeBuilder(dir string, logger *log.Logger) *CompositeBuilder {
 	return &CompositeBuilder{dir: dir, logger: logger}
 }
 
-// Build creates an anyOf composite schema from multiple schema file URIs.
-// Returns a file:// URI to the composite schema.
-// If there's only one schema, returns it directly.
 func (b *CompositeBuilder) Build(fileURIs []string) (string, error) {
 	if len(fileURIs) == 1 {
 		return fileURIs[0], nil
 	}
 
-	// Deduplicate and sort for deterministic hashing
 	unique := dedupStrings(fileURIs)
 	sort.Strings(unique)
 
-	// Generate deterministic filename from schema set
 	key := strings.Join(unique, "\n")
 	hash := sha256.Sum256([]byte(key))
 	filename := "composite_" + hex.EncodeToString(hash[:8]) + ".json"
 	localPath := filepath.Join(b.dir, "_composites", filename)
 
-	// Check if already exists
 	if _, err := os.Stat(localPath); err == nil {
 		return pathToFileURI(localPath), nil
 	}
 
-	// Build anyOf schema
 	var refs []map[string]string
 	for _, uri := range unique {
 		path := strings.TrimPrefix(uri, "file://")

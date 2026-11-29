@@ -14,7 +14,6 @@ import (
 	"sync"
 )
 
-// Cache manages disk-cached schemas.
 type Cache struct {
 	dir        string
 	downloader *Downloader
@@ -22,10 +21,10 @@ type Cache struct {
 	k8sVersion string
 
 	objectMetaOnce sync.Once
-	objectMeta     json.RawMessage // cached ObjectMeta schema extracted from core K8s
+	objectMeta     json.RawMessage
 
 	permissiveOnce sync.Once
-	permissiveURI  string // cached file:// URI for the permissive ({}) schema
+	permissiveURI  string
 }
 
 func NewCache(dir string, downloader *Downloader, logger *log.Logger, k8sVersion string) *Cache {
@@ -37,17 +36,13 @@ func NewCache(dir string, downloader *Downloader, logger *log.Logger, k8sVersion
 	}
 }
 
-// Ensure downloads the schema at the given URL if not already cached.
-// Returns a file:// URI pointing to the cached file.
 func (c *Cache) Ensure(schemaURL string) (string, error) {
 	localPath := c.urlToPath(schemaURL)
 
-	// Already cached on disk
 	if _, err := os.Stat(localPath); err == nil {
 		return pathToFileURI(localPath), nil
 	}
 
-	// Download
 	c.logger.Printf("downloading schema: %s", schemaURL)
 	data, err := c.downloader.Download(schemaURL)
 	if err != nil {
@@ -57,7 +52,6 @@ func (c *Cache) Ensure(schemaURL string) (string, error) {
 		return "", err
 	}
 
-	// Write to disk
 	dir := filepath.Dir(localPath)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("creating cache dir: %w", err)
@@ -70,7 +64,6 @@ func (c *Cache) Ensure(schemaURL string) (string, error) {
 	return pathToFileURI(localPath), nil
 }
 
-// urlToPath converts a URL to a local cache file path using its path structure.
 func (c *Cache) urlToPath(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -78,37 +71,29 @@ func (c *Cache) urlToPath(rawURL string) string {
 		return filepath.Join(c.dir, hex.EncodeToString(hash[:])+".json")
 	}
 
-	// Use the URL path as the cache path, stripping the leading slash
 	path := strings.TrimPrefix(parsed.Path, "/")
 	return filepath.Join(c.dir, parsed.Host, path)
 }
 
-// EnsureCRD downloads a CRD schema and wraps it with a full ObjectMeta definition
-// so that metadata fields (annotations, labels, name, namespace, etc.) get autocompletion.
 func (c *Cache) EnsureCRD(schemaURL string) (string, error) {
-	// First ensure the raw CRD schema is cached
 	rawURI, err := c.Ensure(schemaURL)
 	if err != nil {
 		return "", err
 	}
 
-	// Build a wrapper schema path
 	rawPath := strings.TrimPrefix(rawURI, "file://")
 	wrapperPath := strings.TrimSuffix(rawPath, ".json") + "_wrapped.json"
 
-	// Already wrapped?
 	if _, err := os.Stat(wrapperPath); err == nil {
 		return pathToFileURI(wrapperPath), nil
 	}
 
-	// Get ObjectMeta schema
 	objectMeta, err := c.getObjectMeta()
 	if err != nil {
 		c.logger.Printf("failed to get ObjectMeta schema, using raw CRD: %v", err)
 		return rawURI, nil
 	}
 
-	// Read original CRD schema
 	rawData, err := os.ReadFile(rawPath)
 	if err != nil {
 		return rawURI, nil
@@ -119,7 +104,6 @@ func (c *Cache) EnsureCRD(schemaURL string) (string, error) {
 		return rawURI, nil
 	}
 
-	// Replace the minimal metadata with the full ObjectMeta
 	props, ok := crdSchema["properties"].(map[string]interface{})
 	if !ok {
 		return rawURI, nil
@@ -144,11 +128,9 @@ func (c *Cache) EnsureCRD(schemaURL string) (string, error) {
 	return pathToFileURI(wrapperPath), nil
 }
 
-// getObjectMeta fetches and caches the ObjectMeta schema from a core K8s resource.
 func (c *Cache) getObjectMeta() (json.RawMessage, error) {
 	var retErr error
 	c.objectMetaOnce.Do(func() {
-		// Download pod-v1 schema and extract metadata
 		podURL := fmt.Sprintf(
 			"https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/%s-standalone-strict/pod-v1.json",
 			c.k8sVersion,
@@ -189,8 +171,6 @@ func (c *Cache) getObjectMeta() (json.RawMessage, error) {
 	return c.objectMeta, nil
 }
 
-// PermissiveSchemaURI returns a file:// URI to a permissive JSON schema ({})
-// that accepts any document. Created once and reused for all subsequent calls.
 func (c *Cache) PermissiveSchemaURI() (string, error) {
 	var retErr error
 	c.permissiveOnce.Do(func() {

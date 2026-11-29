@@ -29,14 +29,12 @@ spec:
 	c.openFile(uri, content)
 	time.Sleep(5 * time.Second)
 
-	// Verify schema was cached
 	schemaPath := filepath.Join(cacheDir, "raw.githubusercontent.com", "yannh", "kubernetes-json-schema", "master")
 	matches, _ := filepath.Glob(filepath.Join(schemaPath, "*", "deployment-apps-v1.json"))
 	if len(matches) == 0 {
 		t.Fatal("deployment schema not cached")
 	}
 
-	// Verify diagnostics: invalidField should be flagged
 	diags := c.getDiagnostics(uri)
 	found := false
 	for _, d := range diags {
@@ -49,7 +47,6 @@ spec:
 		t.Errorf("expected 'Property invalidField is not allowed.' diagnostic, got %d diagnostics: %+v", len(diags), diags)
 	}
 
-	// Verify completions at metadata level
 	labels := c.completion(uri, 3, 2)
 	if !contains(labels, "name") {
 		t.Errorf("expected 'name' in metadata completions, got: %v", labels)
@@ -78,13 +75,11 @@ spec:
 	c.openFile(uri, content)
 	time.Sleep(5 * time.Second)
 
-	// Verify CRD schema was cached and wrapped with ObjectMeta
 	wrappedGlob := filepath.Join(cacheDir, "raw.githubusercontent.com", "datreeio", "CRDs-catalog", "main", "gateway.networking.k8s.io", "httproute_v1_wrapped.json")
 	if _, err := os.Stat(wrappedGlob); err != nil {
 		t.Fatal("CRD wrapped schema not cached")
 	}
 
-	// Verify diagnostics
 	diags := c.getDiagnostics(uri)
 	found := false
 	for _, d := range diags {
@@ -97,7 +92,6 @@ spec:
 		t.Errorf("expected 'Property invalidField is not allowed.' diagnostic, got %d diagnostics: %+v", len(diags), diags)
 	}
 
-	// Verify metadata completions (ObjectMeta wrapping)
 	labels := c.completion(uri, 3, 2)
 	for _, want := range []string{"annotations", "labels", "name", "namespace"} {
 		if !contains(labels, want) {
@@ -129,7 +123,6 @@ spec:
 	c.openFile(uri, content)
 	time.Sleep(5 * time.Second)
 
-	// Verify provider completions
 	labels := c.completion(uri, 6, 4)
 	if len(labels) == 0 {
 		t.Fatal("expected provider completions, got none")
@@ -148,7 +141,6 @@ func TestE2E_MultiDoc_Mixed404_200(t *testing.T) {
 	defer c.close()
 	c.initialize()
 
-	// GatewayParameters (404) + Gateway (200) + ListenerPolicy (404)
 	uri := "file:///tmp/e2e_multidoc_mixed.yaml"
 	content := `apiVersion: gateway.kgateway.dev/v1alpha1
 kind: GatewayParameters
@@ -210,8 +202,6 @@ metadata:
 	c.openFile(uri, content)
 	time.Sleep(3 * time.Second)
 
-	// With modeline, our detector should skip — no K8s schema injected.
-	// The schema store modeline should take precedence.
 	wrappedGlob := filepath.Join(cacheDir, "raw.githubusercontent.com", "yannh", "kubernetes-json-schema", "**", "deployment-apps-v1.json")
 	matches, _ := filepath.Glob(wrappedGlob)
 	if len(matches) > 0 {

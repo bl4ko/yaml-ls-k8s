@@ -8,12 +8,11 @@ import (
 	"time"
 )
 
-// Downloader handles HTTP downloads with negative caching.
 type Downloader struct {
-	client       *http.Client
-	negativeTTL  time.Duration
+	client        *http.Client
+	negativeTTL   time.Duration
 	negativeCache map[string]time.Time
-	mu           sync.RWMutex
+	mu            sync.RWMutex
 }
 
 func NewDownloader(timeout, negativeTTL time.Duration) *Downloader {
@@ -24,8 +23,6 @@ func NewDownloader(timeout, negativeTTL time.Duration) *Downloader {
 	}
 }
 
-// Download fetches a URL. Returns the body bytes, or an error.
-// Returns ErrNotFound for 404s and caches the negative result.
 func (d *Downloader) Download(url string) ([]byte, error) {
 	if d.isNegativelyCached(url) {
 		return nil, ErrNotFound
@@ -67,5 +64,4 @@ func (d *Downloader) cacheNegative(url string) {
 	d.negativeCache[url] = time.Now()
 }
 
-// ErrNotFound indicates a 404 response (possibly cached).
 var ErrNotFound = fmt.Errorf("schema not found (404)")

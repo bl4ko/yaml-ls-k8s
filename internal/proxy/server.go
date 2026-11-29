@@ -6,7 +6,6 @@ import (
 	"github.com/bl4ko/yaml-ls-k8s/internal/lsp"
 )
 
-// serverToEditor reads messages from yamlls, processes them, and forwards to the editor.
 func (p *Proxy) serverToEditor() {
 	for {
 		data, err := lsp.ReadMessage(p.fromServer)
@@ -33,9 +32,7 @@ func (p *Proxy) serverToEditor() {
 	}
 }
 
-// handleServerResponse intercepts the initialize response to force Full sync.
 func (p *Proxy) handleServerResponse(msg *lsp.BaseMessage, data []byte) {
-	// Try to detect initialize response by checking for capabilities.textDocumentSync
 	if msg.Result == nil {
 		p.sendToEditor(data)
 		return
@@ -73,9 +70,7 @@ func (p *Proxy) handleServerResponse(msg *lsp.BaseMessage, data []byte) {
 	p.sendToEditor(data)
 }
 
-// forceFullSync modifies textDocumentSync to use Full (1) instead of Incremental (2).
 func (p *Proxy) forceFullSync(syncRaw json.RawMessage, caps, result map[string]json.RawMessage, msg *lsp.BaseMessage) []byte {
-	// Try as number first
 	var syncKind int
 	if err := json.Unmarshal(syncRaw, &syncKind); err == nil {
 		if syncKind == 2 {
@@ -91,7 +86,6 @@ func (p *Proxy) forceFullSync(syncRaw json.RawMessage, caps, result map[string]j
 		return nil
 	}
 
-	// Try as object
 	var syncOpts lsp.TextDocumentSyncOptions
 	if err := json.Unmarshal(syncRaw, &syncOpts); err == nil {
 		if syncOpts.Change == 2 {
@@ -109,9 +103,6 @@ func (p *Proxy) forceFullSync(syncRaw json.RawMessage, caps, result map[string]j
 	return nil
 }
 
-// rebuildResponse re-marshals the patched capabilities into a full response.
-// It returns nil on any marshal failure so the caller can fall back to
-// forwarding the original, unmodified message instead of a corrupt one.
 func (p *Proxy) rebuildResponse(caps, result map[string]json.RawMessage, msg *lsp.BaseMessage) []byte {
 	capsRaw, err := json.Marshal(caps)
 	if err != nil {
@@ -139,7 +130,6 @@ func (p *Proxy) rebuildResponse(caps, result map[string]json.RawMessage, msg *ls
 	return data
 }
 
-// handleConfigRequest tracks a workspace/configuration request from yamlls.
 func (p *Proxy) handleConfigRequest(msg *lsp.BaseMessage, data []byte) {
 	if msg.ID != nil {
 		idStr := string(*msg.ID)
@@ -149,7 +139,6 @@ func (p *Proxy) handleConfigRequest(msg *lsp.BaseMessage, data []byte) {
 	p.sendToEditor(data)
 }
 
-// sendDidChangeConfiguration sends a workspace/didChangeConfiguration notification to yamlls.
 func (p *Proxy) sendDidChangeConfiguration() {
 	notification := map[string]interface{}{
 		"jsonrpc": "2.0",

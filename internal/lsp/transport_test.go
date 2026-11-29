@@ -9,13 +9,11 @@ import (
 func TestReadWriteMessage(t *testing.T) {
 	body := []byte(`{"jsonrpc":"2.0","method":"test"}`)
 
-	// Write
 	var buf bytes.Buffer
 	if err := WriteMessage(&buf, body); err != nil {
 		t.Fatalf("WriteMessage: %v", err)
 	}
 
-	// Read back
 	reader := bufio.NewReader(&buf)
 	got, err := ReadMessage(reader)
 	if err != nil {

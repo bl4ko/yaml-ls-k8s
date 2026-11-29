@@ -9,7 +9,6 @@ import (
 
 const crdSchemaBase = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main"
 
-// CRDDetector detects CRD resources (groups WITH dots).
 type CRDDetector struct{}
 
 func NewCRDDetector() *CRDDetector {
@@ -27,7 +26,7 @@ func (d *CRDDetector) Detect(content string) []detector.SchemaResult {
 
 	for _, meta := range metas {
 		if !meta.HasDottedGroup() {
-			continue // Core K8s handled by K8sDetector
+			continue
 		}
 		url := d.buildURL(meta)
 		if url != "" && !seen[url] {
@@ -42,7 +41,6 @@ func (d *CRDDetector) buildURL(meta TypeMeta) string {
 	group, _ := meta.ParseGroup()
 	kind := strings.ToLower(meta.Kind)
 
-	// datreeio format: {group}/{kind}_{version}.json
 	_, version := meta.ParseGroup()
 	return fmt.Sprintf("%s/%s/%s_%s.json", crdSchemaBase, group, kind, version)
 }
