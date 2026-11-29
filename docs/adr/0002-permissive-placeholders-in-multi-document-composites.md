@@ -14,4 +14,4 @@ In `detectAndNotify` (`internal/proxy/detect.go`), a 404 for one document of a m
 
 ## Consequences
 
-Documents without a known schema get no validation or completion, and do not cause false diagnostics. A file of only unknown CRDs keeps whatever schema yamlls picks by itself.
+Documents without a known schema get no validation or completion, and do not cause false diagnostics. A file of only unknown CRDs is left without a new assignment, so a schema the proxy assigned earlier stays.

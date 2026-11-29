@@ -14,4 +14,4 @@ CRD schemas from the datreeio catalog define `metadata` as `{"type": "object"}` 
 
 ## Consequences
 
-CRD documents get the same metadata completion as core resources. The first CRD lookup also downloads the Pod schema, and the wrapped files use the ObjectMeta of the configured Kubernetes version.
+CRD documents get the same metadata completion as core resources. The first CRD lookup also downloads the Pod schema, and the wrapped files use the ObjectMeta of the configured Kubernetes version. If the Pod schema fetch fails, the failure is remembered until the process restarts and every CRD uses its raw schema.
