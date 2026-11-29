@@ -9,7 +9,6 @@ import (
 	"strings"
 )
 
-// ReadMessage reads one LSP message from a buffered reader using Content-Length framing.
 func ReadMessage(r *bufio.Reader) ([]byte, error) {
 	contentLength := -1
 	for {
@@ -28,7 +27,6 @@ func ReadMessage(r *bufio.Reader) ([]byte, error) {
 				return nil, fmt.Errorf("parsing Content-Length %q: %w", val, err)
 			}
 		}
-		// Ignore other headers (Content-Type, etc.)
 	}
 	if contentLength < 0 {
 		return nil, fmt.Errorf("missing Content-Length header")
@@ -40,7 +38,6 @@ func ReadMessage(r *bufio.Reader) ([]byte, error) {
 	return body, nil
 }
 
-// WriteMessage writes one LSP message with Content-Length framing.
 func WriteMessage(w io.Writer, body []byte) error {
 	header := fmt.Sprintf("Content-Length: %d\r\n\r\n", len(body))
 	if _, err := io.WriteString(w, header); err != nil {
@@ -50,7 +47,6 @@ func WriteMessage(w io.Writer, body []byte) error {
 	return err
 }
 
-// ParseMessage parses a JSON-RPC message from raw bytes.
 func ParseMessage(data []byte) (*BaseMessage, error) {
 	var msg BaseMessage
 	if err := json.Unmarshal(data, &msg); err != nil {

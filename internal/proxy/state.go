@@ -2,11 +2,10 @@ package proxy
 
 import "sync"
 
-// State stores document content and per-URI schema mappings (thread-safe).
 type State struct {
 	mu       sync.RWMutex
-	contents map[string]string   // uri → full document text
-	schemas  map[string][]string // uri → list of schema file:// URIs
+	contents map[string]string
+	schemas  map[string][]string
 }
 
 func NewState() *State {
@@ -36,7 +35,6 @@ func (s *State) DeleteContent(uri string) {
 	delete(s.schemas, uri)
 }
 
-// SetSchemas updates the schemas for a URI. Returns true if the mapping changed.
 func (s *State) SetSchemas(uri string, schemas []string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -66,7 +64,6 @@ func slicesEqual(a, b []string) bool {
 	return true
 }
 
-// BuildSchemaMap returns the aggregated yaml.schemas map: schema → [uri, ...].
 func (s *State) BuildSchemaMap() map[string][]string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -79,7 +76,6 @@ func (s *State) BuildSchemaMap() map[string][]string {
 	return result
 }
 
-// ApplyChange applies an incremental text edit to the stored content.
 func (s *State) ApplyChange(uri string, startLine, startChar, endLine, endChar int, newText string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

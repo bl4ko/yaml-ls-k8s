@@ -6,7 +6,6 @@ import (
 	"github.com/bl4ko/yaml-ls-k8s/internal/lsp"
 )
 
-// editorToServer reads messages from the editor, processes them, and forwards to yamlls.
 func (p *Proxy) editorToServer() {
 	for {
 		data, err := lsp.ReadMessage(p.fromEditor)
@@ -50,7 +49,6 @@ func (p *Proxy) handleDidOpen(msg *lsp.BaseMessage, data []byte) {
 	p.state.SetContent(uri, content)
 	p.logger.Printf("didOpen: %s (%d bytes)", uri, len(content))
 
-	// Forward immediately, detect async
 	p.sendToServer(data)
 	go p.detectAndNotify(uri)
 }
@@ -66,10 +64,8 @@ func (p *Proxy) handleDidChange(msg *lsp.BaseMessage, data []byte) {
 	uri := params.TextDocument.URI
 	for _, change := range params.ContentChanges {
 		if change.Range == nil {
-			// Full sync
 			p.state.SetContent(uri, change.Text)
 		} else {
-			// Incremental sync
 			p.state.ApplyChange(uri,
 				change.Range.Start.Line, change.Range.Start.Character,
 				change.Range.End.Line, change.Range.End.Character,
@@ -78,7 +74,6 @@ func (p *Proxy) handleDidChange(msg *lsp.BaseMessage, data []byte) {
 		}
 	}
 
-	// Forward immediately, detect async
 	p.sendToServer(data)
 	go p.detectAndNotify(uri)
 }
@@ -96,8 +91,6 @@ func (p *Proxy) handleDidClose(msg *lsp.BaseMessage, data []byte) {
 	p.sendToServer(data)
 }
 
-// handleEditorResponse checks if a response from the editor matches a tracked request.
-// Returns true if the message was intercepted and handled.
 func (p *Proxy) handleEditorResponse(msg *lsp.BaseMessage, data []byte) bool {
 	if msg.ID == nil {
 		return false
@@ -113,14 +106,11 @@ func (p *Proxy) handleEditorResponse(msg *lsp.BaseMessage, data []byte) bool {
 		return true
 	}
 
-	// Not a method we need to intercept, forward as-is
 	p.sendToServer(data)
 	return true
 }
 
-// interceptConfigResponse injects yaml.schemas into the workspace/configuration response.
 func (p *Proxy) interceptConfigResponse(msg *lsp.BaseMessage, data []byte) {
-	// The result is an array of settings objects (one per ConfigurationItem).
 	var results []json.RawMessage
 	if err := json.Unmarshal(msg.Result, &results); err != nil {
 		p.logger.Printf("failed to parse config response result: %v", err)
@@ -136,7 +126,6 @@ func (p *Proxy) interceptConfigResponse(msg *lsp.BaseMessage, data []byte) {
 
 	p.logger.Printf("config response before injection: %s", msg.Result)
 
-	// Convert schema map: schema → list of URIs → schema → single glob or URI string
 	yamlSchemas := make(map[string]interface{})
 	for schema, uris := range schemaMap {
 		if len(uris) == 1 {
@@ -146,17 +135,12 @@ func (p *Proxy) interceptConfigResponse(msg *lsp.BaseMessage, data []byte) {
 		}
 	}
 
-	// yamlls requests workspace/configuration with items like [{"section": "yaml"}].
-	// Neovim responds with an array where each element is the VALUE of that section.
-	// So for "yaml" section, the element is {"schemas": {...}, "schemaStore": {...}},
-	// NOT {"yaml": {"schemas": {...}}}. We inject schemas directly into the first element.
 	if len(results) > 0 {
 		var obj map[string]interface{}
 		if err := json.Unmarshal(results[0], &obj); err != nil {
 			obj = make(map[string]interface{})
 		}
 
-		// Merge our schemas with any existing schemas from editor config
 		existingSchemas, _ := obj["schemas"].(map[string]interface{})
 		if existingSchemas == nil {
 			existingSchemas = make(map[string]interface{})

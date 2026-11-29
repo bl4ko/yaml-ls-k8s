@@ -33,9 +33,8 @@ func main() {
 		os.Exit(0)
 	}
 
-	_ = stdio // always stdio
+	_ = stdio
 
-	// Set up logging
 	if err := os.MkdirAll(filepath.Dir(cfg.LogFile), 0o755); err != nil {
 		fmt.Fprintf(os.Stderr, "failed to create log dir: %v\n", err)
 		os.Exit(1)
@@ -49,7 +48,6 @@ func main() {
 	logger := log.New(logFile, "[yaml-ls-k8s] ", log.LstdFlags|log.Lmicroseconds)
 	logger.Printf("starting yaml-ls-k8s (yamlls=%s, k8s=%s, cache=%s)", cfg.YamlLSPath, cfg.K8sVersion, cfg.CacheDir)
 
-	// Set up detection chain
 	downloader := schema.NewDownloader(30*time.Second, 1*time.Hour)
 	cache := schema.NewCache(cfg.CacheDir, downloader, logger, cfg.K8sVersion)
 	composite := schema.NewCompositeBuilder(cfg.CacheDir, logger)
@@ -64,7 +62,6 @@ func main() {
 		Composite: composite,
 	})
 
-	// Run proxy
 	p := proxy.New(cfg, logger)
 	if err := p.Run(); err != nil {
 		logger.Printf("proxy exited: %v", err)

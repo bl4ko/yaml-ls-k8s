@@ -5,20 +5,17 @@ import "testing"
 func TestState_ContentCRUD(t *testing.T) {
 	s := NewState()
 
-	// Set and get
 	s.SetContent("file:///test.yaml", "hello: world")
 	content, ok := s.GetContent("file:///test.yaml")
 	if !ok || content != "hello: world" {
 		t.Errorf("GetContent = (%q, %v), want (hello: world, true)", content, ok)
 	}
 
-	// Get non-existent
 	_, ok = s.GetContent("file:///nonexistent.yaml")
 	if ok {
 		t.Error("GetContent for non-existent should return false")
 	}
 
-	// Delete
 	s.DeleteContent("file:///test.yaml")
 	_, ok = s.GetContent("file:///test.yaml")
 	if ok {
@@ -32,7 +29,6 @@ func TestState_ApplyChange(t *testing.T) {
 
 	s.SetContent(uri, "line0\nline1\nline2\n")
 
-	// Replace "line1" with "replaced"
 	s.ApplyChange(uri, 1, 0, 1, 5, "replaced")
 
 	content, _ := s.GetContent(uri)
@@ -48,7 +44,6 @@ func TestState_ApplyChange_Insert(t *testing.T) {
 
 	s.SetContent(uri, "ab")
 
-	// Insert "XY" at position (0,1) to (0,1) — between a and b
 	s.ApplyChange(uri, 0, 1, 0, 1, "XY")
 
 	content, _ := s.GetContent(uri)
@@ -60,27 +55,22 @@ func TestState_ApplyChange_Insert(t *testing.T) {
 func TestState_SetSchemas_ChangedDetection(t *testing.T) {
 	s := NewState()
 
-	// First set should report changed
 	if changed := s.SetSchemas("file:///a.yaml", []string{"file:///schema/deploy.json"}); !changed {
 		t.Error("first SetSchemas should return true")
 	}
 
-	// Same value should report not changed
 	if changed := s.SetSchemas("file:///a.yaml", []string{"file:///schema/deploy.json"}); changed {
 		t.Error("same SetSchemas should return false")
 	}
 
-	// Different value should report changed
 	if changed := s.SetSchemas("file:///a.yaml", []string{"file:///schema/svc.json"}); !changed {
 		t.Error("different SetSchemas should return true")
 	}
 
-	// Clear should report changed
 	if changed := s.SetSchemas("file:///a.yaml", nil); !changed {
 		t.Error("clear SetSchemas should return true")
 	}
 
-	// Clear again should report not changed
 	if changed := s.SetSchemas("file:///a.yaml", nil); changed {
 		t.Error("second clear SetSchemas should return false")
 	}

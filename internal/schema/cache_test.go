@@ -22,7 +22,6 @@ func TestPermissiveSchemaURI(t *testing.T) {
 		t.Fatalf("expected file:// URI, got: %s", uri)
 	}
 
-	// Verify file content
 	path := strings.TrimPrefix(uri, "file://")
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -32,13 +31,11 @@ func TestPermissiveSchemaURI(t *testing.T) {
 		t.Fatalf("expected '{}', got: %s", string(data))
 	}
 
-	// Verify path is under _internal/
 	rel, _ := filepath.Rel(dir, path)
 	if !strings.HasPrefix(rel, "_internal") {
 		t.Fatalf("expected path under _internal/, got: %s", rel)
 	}
 
-	// Verify idempotent — second call returns same URI
 	uri2, err := c.PermissiveSchemaURI()
 	if err != nil {
 		t.Fatalf("second PermissiveSchemaURI() error: %v", err)

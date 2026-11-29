@@ -7,7 +7,6 @@ import (
 	"github.com/bl4ko/yaml-ls-k8s/internal/schema"
 )
 
-// DetectDeps holds the dependencies for schema detection (injected from main).
 type DetectDeps struct {
 	Chain     *detector.Chain
 	Cache     *schema.Cache
@@ -16,12 +15,10 @@ type DetectDeps struct {
 
 var deps *DetectDeps
 
-// SetDetectDeps sets the detection dependencies (called once from main).
 func SetDetectDeps(d *DetectDeps) {
 	deps = d
 }
 
-// detectAndNotify detects schemas for a URI's content, caches them, and notifies yamlls.
 func (p *Proxy) detectAndNotify(uri string) {
 	if deps == nil {
 		return
@@ -41,7 +38,6 @@ func (p *Proxy) detectAndNotify(uri string) {
 		return
 	}
 
-	// Download/cache each schema (CRDs get ObjectMeta wrapping)
 	multiDoc := len(results) > 1
 	var fileURIs []string
 	realSchemaCount := 0
@@ -56,7 +52,6 @@ func (p *Proxy) detectAndNotify(uri string) {
 		if err != nil {
 			p.logger.Printf("schema fetch failed for %s: %v", r.URL, err)
 			if multiDoc && errors.Is(err, schema.ErrNotFound) {
-				// Use permissive schema so yamlls doesn't apply a real schema to this doc
 				permURI, permErr := deps.Cache.PermissiveSchemaURI()
 				if permErr != nil {
 					p.logger.Printf("permissive schema failed: %v", permErr)
@@ -70,7 +65,6 @@ func (p *Proxy) detectAndNotify(uri string) {
 		fileURIs = append(fileURIs, fileURI)
 	}
 
-	// No real schemas found — don't assign a composite of only permissive schemas
 	if realSchemaCount == 0 {
 		return
 	}
@@ -79,7 +73,6 @@ func (p *Proxy) detectAndNotify(uri string) {
 		return
 	}
 
-	// Build composite if multiple schemas
 	schemaURI, err := deps.Composite.Build(fileURIs)
 	if err != nil {
 		p.logger.Printf("composite schema build failed: %v", err)

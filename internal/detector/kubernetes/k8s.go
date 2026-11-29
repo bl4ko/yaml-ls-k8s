@@ -9,9 +9,8 @@ import (
 
 const k8sSchemaBase = "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master"
 
-// K8sDetector detects core Kubernetes resources (groups WITHOUT dots).
 type K8sDetector struct {
-	Version string // e.g. "v1.33.0"
+	Version string
 }
 
 func NewK8sDetector(version string) *K8sDetector {
@@ -29,7 +28,7 @@ func (d *K8sDetector) Detect(content string) []detector.SchemaResult {
 
 	for _, meta := range metas {
 		if meta.HasDottedGroup() {
-			continue // CRDs are handled by CRDDetector
+			continue
 		}
 		url := d.buildURL(meta)
 		if url != "" && !seen[url] {
@@ -44,8 +43,6 @@ func (d *K8sDetector) buildURL(meta TypeMeta) string {
 	kind := strings.ToLower(meta.Kind)
 	group, version := meta.ParseGroup()
 
-	// Core API (apiVersion: v1) → deployment-v1.json
-	// Named group (apiVersion: apps/v1) → deployment-apps-v1.json
 	var suffix string
 	if group == "" {
 		suffix = fmt.Sprintf("%s-%s.json", kind, version)

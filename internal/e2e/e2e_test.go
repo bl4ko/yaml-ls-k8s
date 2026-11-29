@@ -15,7 +15,6 @@ import (
 	"time"
 )
 
-// lspClient is a minimal LSP client for e2e testing.
 type lspClient struct {
 	t      *testing.T
 	cmd    *exec.Cmd
@@ -27,7 +26,7 @@ type lspClient struct {
 	diagnostics map[string][]diagnostic
 	responses   map[int]chan json.RawMessage
 
-	configHandler func(id json.RawMessage) // responds to workspace/configuration
+	configHandler func(id json.RawMessage)
 }
 
 type diagnostic struct {
@@ -150,13 +149,11 @@ func (c *lspClient) readLoop() {
 			continue
 		}
 
-		// Handle workspace/configuration from yamlls
 		if base.Method == "workspace/configuration" && base.ID != nil {
 			c.configHandler(*base.ID)
 			continue
 		}
 
-		// Collect diagnostics
 		if base.Method == "textDocument/publishDiagnostics" {
 			var params struct {
 				URI         string       `json:"uri"`
@@ -170,7 +167,6 @@ func (c *lspClient) readLoop() {
 			continue
 		}
 
-		// Dispatch responses
 		if base.ID != nil && base.Method == "" {
 			var id int
 			if err := json.Unmarshal(*base.ID, &id); err == nil {
@@ -230,7 +226,6 @@ func (c *lspClient) completion(uri string, line, char int) []string {
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(result, &items); err != nil {
-		// Try as array
 		var arr []struct {
 			Label string `json:"label"`
 		}
@@ -279,7 +274,6 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 
 func findBinary(t *testing.T) string {
 	t.Helper()
-	// Try built binary first, then PATH
 	local := filepath.Join("..", "..", "yaml-ls-k8s")
 	if _, err := os.Stat(local); err == nil {
 		abs, _ := filepath.Abs(local)
