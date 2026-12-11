@@ -33,7 +33,12 @@ func (p *Proxy) serverToEditor() {
 }
 
 func (p *Proxy) handleServerResponse(msg *lsp.BaseMessage, data []byte) {
-	if msg.Result == nil {
+	if msg.ID == nil {
+		p.sendToEditor(data)
+		return
+	}
+	method, ok := p.editorTracker.Consume(string(*msg.ID))
+	if !ok || method != "initialize" || msg.Result == nil {
 		p.sendToEditor(data)
 		return
 	}
@@ -133,7 +138,7 @@ func (p *Proxy) rebuildResponse(caps, result map[string]json.RawMessage, msg *ls
 func (p *Proxy) handleConfigRequest(msg *lsp.BaseMessage, data []byte) {
 	if msg.ID != nil {
 		idStr := string(*msg.ID)
-		p.tracker.Track(idStr, "workspace/configuration")
+		p.serverTracker.Track(idStr, "workspace/configuration")
 		p.logger.Printf("tracking workspace/configuration request id=%s params=%s", idStr, msg.Params)
 	}
 	p.sendToEditor(data)

@@ -24,6 +24,8 @@ func (p *Proxy) editorToServer() {
 		switch {
 		case msg.IsResponse() && p.handleEditorResponse(msg, data):
 			continue
+		case msg.Method == "initialize":
+			p.handleInitialize(msg, data)
 		case msg.Method == "textDocument/didOpen":
 			p.handleDidOpen(msg, data)
 		case msg.Method == "textDocument/didChange":
@@ -34,6 +36,15 @@ func (p *Proxy) editorToServer() {
 			p.sendToServer(data)
 		}
 	}
+}
+
+func (p *Proxy) handleInitialize(msg *lsp.BaseMessage, data []byte) {
+	if msg.ID != nil {
+		idStr := string(*msg.ID)
+		p.editorTracker.Track(idStr, "initialize")
+		p.logger.Printf("tracking initialize request id=%s", idStr)
+	}
+	p.sendToServer(data)
 }
 
 func (p *Proxy) handleDidOpen(msg *lsp.BaseMessage, data []byte) {
@@ -96,7 +107,7 @@ func (p *Proxy) handleEditorResponse(msg *lsp.BaseMessage, data []byte) bool {
 		return false
 	}
 	idStr := string(*msg.ID)
-	method, ok := p.tracker.Consume(idStr)
+	method, ok := p.serverTracker.Consume(idStr)
 	if !ok {
 		return false
 	}

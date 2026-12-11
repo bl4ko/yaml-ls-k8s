@@ -12,11 +12,12 @@ import (
 )
 
 type Proxy struct {
-	cfg     *config.Config
-	logger  *log.Logger
-	state   *State
-	tracker *Tracker
-	cmd     *exec.Cmd
+	cfg           *config.Config
+	logger        *log.Logger
+	state         *State
+	editorTracker *Tracker
+	serverTracker *Tracker
+	cmd           *exec.Cmd
 
 	toServer   *bufio.Writer
 	fromServer *bufio.Reader
@@ -29,10 +30,11 @@ type Proxy struct {
 
 func New(cfg *config.Config, logger *log.Logger) *Proxy {
 	return &Proxy{
-		cfg:     cfg,
-		logger:  logger,
-		state:   NewState(),
-		tracker: NewTracker(),
+		cfg:           cfg,
+		logger:        logger,
+		state:         NewState(),
+		editorTracker: NewTracker(),
+		serverTracker: NewTracker(),
 	}
 }
 
