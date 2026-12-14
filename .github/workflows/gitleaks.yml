@@ -5,4 +5,4 @@ on:
   push:
 jobs:
   scan:
-    uses: bl4ko/shared-actions/.github/workflows/gitleaks.yml@075d347e6cd306fbe8b9dc75c40557e9e1a3633d # main
+    uses: bl4ko/shared-actions/.github/workflows/gitleaks.yml@ef7fa6bf6cd0b6bb3f77ff311ec358861286b39a # main
