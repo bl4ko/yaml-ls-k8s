@@ -68,24 +68,7 @@ type DidChangeTextDocumentParams struct {
 	ContentChanges []TextDocumentContentChangeEvent `json:"contentChanges"`
 }
 
-type InitializeResult struct {
-	Capabilities ServerCapabilities `json:"capabilities"`
-}
-
-type ServerCapabilities struct {
-	TextDocumentSync json.RawMessage `json:"textDocumentSync,omitempty"`
-}
-
 type TextDocumentSyncOptions struct {
 	OpenClose bool `json:"openClose"`
 	Change    int  `json:"change"`
-}
-
-type ConfigurationItem struct {
-	ScopeURI string `json:"scopeUri,omitempty"`
-	Section  string `json:"section,omitempty"`
-}
-
-type ConfigurationParams struct {
-	Items []ConfigurationItem `json:"items"`
 }
